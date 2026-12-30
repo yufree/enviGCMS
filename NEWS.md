@@ -5,7 +5,6 @@
 - **Track 1 MS1 stoichiometric curation (`cleanmzrt()` and `summary.mzrt()`)**: Added four-layer MS1 peak-table curation combining real-time stoichiometric feasibility gating (including `min_mz_tol` low-mass floor and doubly charged neutral-mass rescue), co-eluting `z = 1, 2` isotopologue clustering, core and *de novo* adduct discovery, decoy-calibrated DAG-EM in-source fragmentation inference (`eisa = TRUE`), and library-free run-level exogenous-series tagging (`flag_background = TRUE`, `remove_background = FALSE` by default).
 - **Fast boolean feasibility gate (`check_formula_exist()` and `rcpp_check_formula_exist()`)**: Added microsecond early-termination formula-existence checking with unified coordinate-covalent adduct and odd-electron radical ion (`radical = TRUE`) support across `checkGoldenRules()`, `rcpp_check_golden_rules()`, and `check_formula_exist()`.
 - **Interactive Shiny inspector (`runHorizon()`)**: Added local interactive MS1/MS2 HORIZON curation app under `inst/shinyapps/horizon/`.
-- **Single-source C++17 core (`inst/include/horizon_core.hpp`)**: Factored the core solver into a standalone header-only C++17 engine mirrored from the dedicated multi-language `yufree/horizon` repository (CLI, C ABI, Python SDK, web sandbox, and manuscript reproducibility).
 
 ## Bug fixes and stability
 
