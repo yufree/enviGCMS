@@ -9,11 +9,12 @@ cleanMGF(
   out_file = NULL,
   adduct = "[M+H]+",
   charge = NULL,
-  mass_accuracy = 5,
+  mass_accuracy = 10,
   elements = "CHNOPS",
   max_candidates = 3,
   intensity_cutoff = 0,
-  min_peaks = 2
+  min_peaks = 2,
+  min_mzabs = 0.002
 )
 }
 \arguments{
@@ -29,7 +30,8 @@ e.g. "[M+H]+". Fragments are assumed singly-charged with this adduct.}
 header is missing. Default NULL uses 1 (from the adduct sign).}
 
 \item{mass_accuracy}{numeric. Mass accuracy in ppm for both precursor
-decomposition and fragment matching. Default 5.}
+decomposition and fragment matching. Default 10 (Orbitrap-class
+fragments); use ~20 for Q-TOF / timsTOF.}
 
 \item{elements}{character. Elements allowed in precursor formula
 enumeration, e.g. "CHNOPS". Default "CHNOPS".}
@@ -42,6 +44,10 @@ intensity before annotation. Default 0 (keep all).}
 
 \item{min_peaks}{integer. Drop spectra left with fewer than this many
 peaks after cleaning. Default 2.}
+
+\item{min_mzabs}{numeric. Minimum absolute mass tolerance floor in Da
+for fragment matching (default 0.002 Da, preventing overly narrow ppm
+windows at low m/z).}
 }
 \value{
 Invisibly, a data.frame with one row per spectrum: title, pepmass,
@@ -51,10 +57,15 @@ Invisibly, a data.frame with one row per spectrum: title, pepmass,
 \description{
 For each MS2 spectrum, the precursor neutral mass is derived from
 \code{PEPMASS}, \code{CHARGE} and the supplied \code{adduct}, candidate
-parent formulae are enumerated with the native HORIZON engine, and fragment peaks that
-can be explained as sub-formulae of the best candidate (the one explaining
-the most peaks) are kept. Spectra without \code{PEPMASS} or without any
-candidate formula are written back unchanged.
+parent formulae are enumerated with the native HORIZON engine, and fragment
+peaks that can be explained as chemically reasonable sub-formulae of the
+best candidate are kept. Candidates are ranked by
+\eqn{f_{\mathrm{sane}} \times p_{\mathrm{chem}}}, where
+\eqn{f_{\mathrm{sane}}} is the fraction of peaks with a sane sub-formula
+(DBE / H/C / carbon checks; see \code{.explain_peaks}) and
+\eqn{p_{\mathrm{chem}}} down-weights halogen- and heteroatom-heavy parents
+that otherwise win by combinatorial coverage. Spectra without
+\code{PEPMASS} or without any candidate formula are written back unchanged.
 }
 \details{
 The cleaned file preserves the original header lines and peak

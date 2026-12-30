@@ -20,3 +20,18 @@ runMDPlot <- function() {
         }
         rmarkdown::run(file)
 }
+#' Shiny application for HORIZON chemical formula deconvolution and spectral curation
+#' @export
+runHorizon <- function() {
+        file <- system.file("shinyapps", "horizon",
+                            package = "enviGCMS")
+        if (file == "") {
+                stop("Could not find directory. Try re-installing `enviGCMS`.",
+                     call. = FALSE)
+        }
+        if (!requireNamespace("shiny", quietly = TRUE)) {
+                stop("Package 'shiny' is required to run the HORIZON app.",
+                     call. = FALSE)
+        }
+        shiny::runApp(file)
+}

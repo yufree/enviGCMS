@@ -15,3 +15,5 @@ src/*.so
 src/*.dll
 src/*.dylib
 src/*.a
+**/__pycache__/
+*.pyc

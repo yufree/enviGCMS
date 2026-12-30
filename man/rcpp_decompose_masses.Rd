@@ -16,7 +16,8 @@ rcpp_decompose_masses(
   golden_rules = TRUE,
   resolution = 0,
   fwhm = 0,
-  nthreads = 1L
+  nthreads = 1L,
+  limit = 0L
 )
 }
 \arguments{
@@ -43,6 +44,9 @@ rcpp_decompose_masses(
 \item{fwhm}{Full width at half maximum in Da for isotope peak merging (default: 0).}
 
 \item{nthreads}{Number of OpenMP threads to use (default: 1).}
+
+\item{limit}{Maximum number of candidates kept per mass, best mass match
+first; 0 keeps everything (default: 0).}
 }
 \value{
 A list of decomposition results corresponding to each input mass.

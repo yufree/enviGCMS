@@ -10,3 +10,5 @@ _pkgdown.yml
 ^tests/testthat/Rplots\.pdf$
 ^\.claude$
 ^cran-comments\.md$
+^\.DS_Store$
+^\.Rhistory$

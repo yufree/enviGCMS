@@ -9,7 +9,8 @@ rcpp_check_golden_rules(
   z = 0L,
   min_hc = 0.1,
   max_hc = 6,
-  max_dbe = 40
+  max_dbe = 40,
+  radical = FALSE
 )
 }
 \arguments{
@@ -22,6 +23,8 @@ rcpp_check_golden_rules(
 \item{max_hc}{Maximum H/C ratio (default: 6.0).}
 
 \item{max_dbe}{Maximum DBE (default: 40.0).}
+
+\item{radical}{Logical, whether the species is an odd-electron radical ion (default: FALSE).}
 }
 \value{
 A list with rule pass/fail booleans and summary details.

@@ -22,6 +22,9 @@
 #' Ion m/z = neutral fragment mass + delta. Names encode the charge sign.
 #' @noRd
 .ADDUCTS <- c(
+        "[M]+"        = -0.00054858,
+        "[M]-"        =  0.00054858,
+        "[M-CH3]+"    = -15.024024,
         "[M+H]+"      =  1.007276,
         "[M+Na]+"     =  22.989221,
         "[M+NH4]+"    =  18.033826,
@@ -200,11 +203,13 @@
                 mfSet <- tryCatch(
                         .decomposeMass(
                                 compound$mz[i],
+                                ppm = 0,
                                 mzabs = windows[i],
                                 z = charge,
                                 elements = element_str,
                                 minElements = min_str,
-                                maxElements = max_str
+                                maxElements = max_str,
+                                maxisotopes = 0
                         ),
                         error = function(e) list(formula = character(0), valid = character(0))
                 )
@@ -325,8 +330,8 @@
 #'   vector of custom mass deltas in Da with names ending in "+" or "-"
 #'   (e.g. \code{c("[M+MeOH]+" = 33.033491)}). Default NULL keeps the legacy
 #'   radical-ion/neutral behaviour governed by \code{charge}. Built-in adducts:
-#'   "[M+H]+", "[M+Na]+", "[M+NH4]+", "[M+K]+", "[M+H-H2O]+", "[M-H]-",
-#'   "[M+Cl]-", "[M+HCOO]-", "[M+CH3COO]-".
+#'   "[M]+", "[M]-", "[M-CH3]+", "[M+H]+", "[M+Na]+", "[M+NH4]+", "[M+K]+",
+#'   "[M+H-H2O]+", "[M-H]-", "[M+Cl]-", "[M+HCOO]-", "[M+CH3COO]-".
 #' @param mass_accuracy numeric. Mass accuracy in ppm. Default 5.
 #' @param intensity_cutoff numeric. Minimum absolute intensity to retain a peak. Default 1.
 #' @param IR_RelAb_cutoff numeric. Relative abundance cutoff (\%) for theoretical

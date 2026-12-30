@@ -4,7 +4,14 @@
 \alias{checkGoldenRules}
 \title{Check Chemical Formula against Fiehn Seven Golden Rules}
 \usage{
-checkGoldenRules(formula, z = 0, min_hc = 0.1, max_hc = 6, max_dbe = 40)
+checkGoldenRules(
+  formula,
+  z = 0,
+  min_hc = 0.1,
+  max_hc = 6,
+  max_dbe = 40,
+  radical = FALSE
+)
 }
 \arguments{
 \item{formula}{Character string representing molecular formula (e.g. \code{"C6H12O6"}).}
@@ -16,6 +23,8 @@ checkGoldenRules(formula, z = 0, min_hc = 0.1, max_hc = 6, max_dbe = 40)
 \item{max_hc}{Numeric maximum H/C ratio (default: 6.0).}
 
 \item{max_dbe}{Numeric maximum DBE (default: 40.0).}
+
+\item{radical}{Logical, whether the ion is an odd-electron radical ion (e.g., EI \eqn{M^{+\bullet}}; default: FALSE).}
 }
 \value{
 A list containing booleans indicating whether the formula passed Senior rules,
@@ -36,6 +45,6 @@ Kind, T., Fiehn, O. Seven Golden Rules for heuristic filtering of molecular form
 obtained by accurate mass spectrometry. BMC Bioinformatics 8, 105 (2007).
 \doi{10.1186/1471-2105-8-105}
 
-Senior, J. K. Partitions and their connection with the problems of chemical
-structure. J. Chem. Phys. 19, 865-873 (1951).
+Senior, J. K. Partitions and their representative graphs.
+Am. J. Math. 73, 663-689 (1951).
 }

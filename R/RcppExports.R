@@ -21,10 +21,11 @@ rcpp_get_molecule <- function(formula, z = 0L, maxisotopes = 10L, resolution = 0
 #' @param min_hc Minimum H/C ratio (default: 0.1).
 #' @param max_hc Maximum H/C ratio (default: 6.0).
 #' @param max_dbe Maximum DBE (default: 40.0).
+#' @param radical Logical, whether the species is an odd-electron radical ion (default: FALSE).
 #' @return A list with rule pass/fail booleans and summary details.
 #' @keywords internal
-rcpp_check_golden_rules <- function(formula, z = 0L, min_hc = 0.1, max_hc = 6.0, max_dbe = 40.0) {
-    .Call(`_enviGCMS_rcpp_check_golden_rules`, formula, z, min_hc, max_hc, max_dbe)
+rcpp_check_golden_rules <- function(formula, z = 0L, min_hc = 0.1, max_hc = 6.0, max_dbe = 40.0, radical = FALSE) {
+    .Call(`_enviGCMS_rcpp_check_golden_rules`, formula, z, min_hc, max_hc, max_dbe, radical)
 }
 
 #' @title Calculate Isotopic Pattern Similarity Scores
@@ -56,10 +57,12 @@ rcpp_score_isotopes <- function(obs_mz, obs_int, theo_mz, theo_int, tolerance = 
 #' @param golden_rules Whether to apply Fiehn Seven Golden Rules (default: TRUE).
 #' @param resolution Mass resolution for isotope merging (default: 0).
 #' @param fwhm Full width at half maximum in Da for isotope peak merging (default: 0).
+#' @param limit Maximum number of candidates kept per mass, best mass match
+#'   first; 0 keeps everything (default: 0).
 #' @return A list compatible with Rdisop::decomposeMass.
 #' @keywords internal
-rcpp_decompose_mass <- function(mass, ppm = 2.0, mzabs = 0.0001, elements = NULL, minElements = "", maxElements = "", z = 0L, maxisotopes = 10L, golden_rules = TRUE, resolution = 0.0, fwhm = 0.0) {
-    .Call(`_enviGCMS_rcpp_decompose_mass`, mass, ppm, mzabs, elements, minElements, maxElements, z, maxisotopes, golden_rules, resolution, fwhm)
+rcpp_decompose_mass <- function(mass, ppm = 2.0, mzabs = 0.0001, elements = NULL, minElements = "", maxElements = "", z = 0L, maxisotopes = 10L, golden_rules = TRUE, resolution = 0.0, fwhm = 0.0, limit = 0L) {
+    .Call(`_enviGCMS_rcpp_decompose_mass`, mass, ppm, mzabs, elements, minElements, maxElements, z, maxisotopes, golden_rules, resolution, fwhm, limit)
 }
 
 #' @title Decompose a Vector of Masses in Parallel using the HORIZON Algorithm
@@ -76,9 +79,30 @@ rcpp_decompose_mass <- function(mass, ppm = 2.0, mzabs = 0.0001, elements = NULL
 #' @param resolution Mass resolution for isotope merging (default: 0).
 #' @param fwhm Full width at half maximum in Da for isotope peak merging (default: 0).
 #' @param nthreads Number of OpenMP threads to use (default: 1).
+#' @param limit Maximum number of candidates kept per mass, best mass match
+#'   first; 0 keeps everything (default: 0).
 #' @return A list of decomposition results corresponding to each input mass.
 #' @keywords internal
-rcpp_decompose_masses <- function(masses, ppm = 2.0, mzabs = 0.0001, elements = NULL, minElements = "", maxElements = "", z = 0L, maxisotopes = 10L, golden_rules = TRUE, resolution = 0.0, fwhm = 0.0, nthreads = 1L) {
-    .Call(`_enviGCMS_rcpp_decompose_masses`, masses, ppm, mzabs, elements, minElements, maxElements, z, maxisotopes, golden_rules, resolution, fwhm, nthreads)
+rcpp_decompose_masses <- function(masses, ppm = 2.0, mzabs = 0.0001, elements = NULL, minElements = "", maxElements = "", z = 0L, maxisotopes = 10L, golden_rules = TRUE, resolution = 0.0, fwhm = 0.0, nthreads = 1L, limit = 0L) {
+    .Call(`_enviGCMS_rcpp_decompose_masses`, masses, ppm, mzabs, elements, minElements, maxElements, z, maxisotopes, golden_rules, resolution, fwhm, nthreads, limit)
+}
+
+#' @title Fast Check if Masses Have Valid Chemical Formulas using HORIZON
+#' @description High-throughput boolean existence check determining whether each target m/z
+#'   can correspond to at least one chemically valid formula under Seven Golden Rules.
+#'   Uses early termination in DFS tree traversal for maximum speed.
+#' @param masses Numeric vector of target m/z values.
+#' @param ppm Relative tolerance in ppm (default: 10).
+#' @param mzabs Absolute tolerance in Da (default: 0).
+#' @param elements Allowed chemical elements.
+#' @param minElements Minimum counts string.
+#' @param maxElements Maximum counts string.
+#' @param z Charge state (default: 1).
+#' @param golden_rules Enforce Seven Golden Rules (default: TRUE).
+#' @param nthreads OpenMP threads (default: 1).
+#' @return Logical vector of length masses.
+#' @keywords internal
+rcpp_check_formula_exist <- function(masses, ppm = 10.0, mzabs = 0.0, elements = NULL, minElements = "", maxElements = "", z = 1L, golden_rules = TRUE, nthreads = 1L) {
+    .Call(`_enviGCMS_rcpp_check_formula_exist`, masses, ppm, mzabs, elements, minElements, maxElements, z, golden_rules, nthreads)
 }
 

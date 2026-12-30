@@ -7,23 +7,46 @@
 getformula(
   mz,
   charge = 0,
+  adduct = NULL,
   window = 0.001,
-  elements = list(C = c(1, 50), H = c(1, 50), N = c(0, 50), O = c(0, 50), P = c(0, 1), S
-    = c(0, 1)),
+  ppm = 2,
+  elements = list(C = c(1, 80), H = c(0, 160), N = c(0, 30), O = c(0, 40), P = c(0, 6), S
+    = c(0, 6), F = c(0, 20), Cl = c(0, 12), Br = c(0, 8)),
   golden_rules = TRUE,
   detailed = FALSE,
   resolution = 0,
-  nthreads = 1
+  nthreads = 1,
+  max_candidates = 1000,
+  isotope = NULL,
+  top = 0,
+  confidence = FALSE,
+  chem_prior = TRUE
 )
 }
 \arguments{
 \item{mz}{a vector with mass to charge ratio}
 
-\item{charge}{The charge value of the formula, default 0 for autodetect}
+\item{charge}{The charge value of the formula, default 0 for autodetect.
+Ignored when \code{adduct} is supplied.}
 
-\item{window}{The window accuracy in the same units as mass}
+\item{adduct}{character, single ESI adduct name (e.g. \code{"[M+H]+"},
+\code{"[M-H]-"}, \code{"[M+Na]+"}, \code{"[M+HCOO]-"}) or a named numeric
+delta in Da with a name ending in "+" or "-"
+(e.g. \code{c("[M+MeOH]+" = 33.033491)}). Default NULL keeps the legacy
+radical-ion/neutral behaviour governed by \code{charge}. Built-in adducts:
+"[M]+", "[M]-", "[M-CH3]+", "[M+H]+", "[M+Na]+", "[M+NH4]+", "[M+K]+",
+"[M+H-H2O]+", "[M-H]-", "[M+Cl]-", "[M+HCOO]-", "[M+CH3COO]-".}
 
-\item{elements}{Elements list to take into account.}
+\item{window}{The absolute mass window in Dalton added on top of the ppm
+tolerance (default 0.001). Set 0 for a pure ppm window.}
+
+\item{ppm}{The relative mass tolerance in ppm (default 2). Combined with
+\code{window} as \code{window + ppm * 1e-6 * mz}, matching Rdisop's
+\code{decomposeMass(ppm, mzabs)} convention.}
+
+\item{elements}{Elements list to take into account. Default
+\code{list(C = c(1, 80), H = c(0, 160), N = c(0, 30), O = c(0, 40),
+P = c(0, 6), S = c(0, 6), F = c(0, 20), Cl = c(0, 12), Br = c(0, 8))}.}
 
 \item{golden_rules}{logical, whether to filter by Fiehn Seven Golden Rules (default: TRUE)}
 
@@ -32,13 +55,75 @@ getformula(
 \item{resolution}{numeric, mass spectrometer resolving power for isotope peak merging (default: 0)}
 
 \item{nthreads}{integer, number of OpenMP parallel threads for batch processing (default: 1)}
+
+\item{max_candidates}{integer, maximum number of candidate formulas kept per
+mass (closest mass match first); 0 keeps all candidates. Default 1000,
+matching Rdisop's historical \code{limit}; raise it (or set 0) for
+exhaustive searches, lower it for very large feature tables. The limit is
+applied separately to Valid and Invalid candidates so chemically
+plausible formulas are never crowded out by the Invalid majority.}
+
+\item{isotope}{optional MS1 isotope pattern used to rank candidates:
+a list with elements \code{mz} and \code{intensity}, or a list of such
+lists (one per mass in \code{mz}). When supplied, candidates are scored
+by isotopic pattern cosine similarity (\code{\link{scoreIsotopes}})
+instead of mass error alone, which typically raises top-1 accuracy from
+~20\% to ~80-90\% at 5 ppm.}
+
+\item{top}{integer, number of best candidates to report per mass when
+ranking by isotope score; 0 (default) keeps the legacy output.}
+
+\item{confidence}{logical, add an empirical confidence column when
+\code{top > 0}: the calibrated probability that the top-1 formula is
+correct, looked up from candidate count and isotope-score margin
+(calibrated on simulated Orbitrap-like data, 5 ppm, m/z 300-600; treat
+as a heuristic outside that domain). Default FALSE.}
+
+\item{chem_prior}{logical, when \code{isotope} is supplied, apply a generic
+biological-metabolite heteroatom prior (C++ base \code{calc_candidate_score()}
+weights, R additive penalty
+\eqn{0.05 \min(n_{\mathrm{P}}, 4) + 0.04 \min(n_{\mathrm{F}}, 6) + 0.03 \max(0, n_{\mathrm{N}} - 6)},
+and >150-candidate pre-rank / missed-peak checks) to break monoisotopic and
+poly-nitrogen ties. Default \code{TRUE}; set \code{FALSE} to disable all
+heteroatom penalties and score using pure exact-mass Gaussian plus isotope
+similarity.}
 }
 \value{
-list of chemical formulas (or data.frames if detailed = TRUE)
+list of chemical formulas (or data.frames if detailed = TRUE);
+  when \code{top > 0}, a data.frame with ranked candidates and optional
+  confidence column instead.
 }
 \description{
 Rapidly decomposes accurate mass-to-charge ratios into candidate chemical formulas
 using the native HORIZON (Heavy-first Ordered Recursive Inference with Zero-loop
 Optimal Navigation) engine. Supports chemical plausibility filtering via Double
 Bond Equivalents (DBE), Nitrogen rule, and Kind & Fiehn Seven Golden Rules.
+}
+\details{
+The mass tolerance is combined, following the same convention as
+\pkg{Rdisop}: \code{tolerance = window + ppm * 1e-6 * mz}. For a pure ppm
+window (e.g. 5 ppm on a high-resolution instrument), set \code{window = 0}
+and \code{ppm = 5}.
+
+The default element space is CHNOPSClFBr with generous element-count bounds,
+covering both metabolites and environmental pollutants (halogenated
+compounds, PFAS precursors). When \code{adduct} is supplied, the m/z values
+are first converted to neutral monoisotopic masses
+(\code{neutral = mz * |z| - adduct_delta * z}) and the returned
+\code{exactmass} refers to the neutral molecule.
+}
+\examples{
+# neutral exact mass, default CHNOPSClFBr space
+getformula(180.0634, window = 0, ppm = 5)
+
+# ESI positive mode: caffeine [M+H]+ at m/z 195.0877
+getformula(195.0877, adduct = "[M+H]+", window = 0, ppm = 5)
+
+# top-1 with isotope-pattern ranking and confidence
+\dontrun{
+iso <- list(mz = c(195.0877, 196.0910, 197.0943),
+            intensity = c(100, 10.8, 1.2))
+getformula(195.0877, adduct = "[M+H]+", window = 0, ppm = 5,
+           isotope = iso, top = 1, confidence = TRUE)
+}
 }

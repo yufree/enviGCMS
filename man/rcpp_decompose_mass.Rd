@@ -15,7 +15,8 @@ rcpp_decompose_mass(
   maxisotopes = 10L,
   golden_rules = TRUE,
   resolution = 0,
-  fwhm = 0
+  fwhm = 0,
+  limit = 0L
 )
 }
 \arguments{
@@ -40,6 +41,9 @@ rcpp_decompose_mass(
 \item{resolution}{Mass resolution for isotope merging (default: 0).}
 
 \item{fwhm}{Full width at half maximum in Da for isotope peak merging (default: 0).}
+
+\item{limit}{Maximum number of candidates kept per mass, best mass match
+first; 0 keeps everything (default: 0).}
 }
 \value{
 A list compatible with Rdisop::decomposeMass.

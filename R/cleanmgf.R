@@ -78,41 +78,121 @@
         as.integer(if (neg) -num else num)
 }
 
-#' Flag fragment peaks explainable as sub-formulae of a parent formula
+#' Soft chemical prior for MS2 parent-formula ranking
+#'
+#' Down-weights halogen / high-heteroatom formulae that win explained-peak
+#' fraction by combinatorial sub-formula coverage rather than chemistry.
+#' Valid Kind & Fiehn formulae start at 1; invalid ones at 0.2.
+#'
+#' @param formula character, molecular formula.
+#' @return numeric prior in (0, 1].
+#' @noRd
+.formula_chem_prior <- function(formula) {
+        g <- tryCatch(checkGoldenRules(formula, z = 0),
+                      error = function(e) NULL)
+        base <- if (!is.null(g) && isTRUE(g$valid)) 1 else 0.2
+        atoms <- .parse_formula(formula)
+        cnt <- stats::setNames(atoms$count, atoms$element)
+        c_n <- if ("C" %in% names(cnt)) cnt[["C"]] else 0L
+        if (c_n <= 0) return(base * 0.5)
+
+        s <- base
+        n <- if ("N" %in% names(cnt)) cnt[["N"]] else 0L
+        p <- if ("P" %in% names(cnt)) cnt[["P"]] else 0L
+        s_n <- if ("S" %in% names(cnt)) cnt[["S"]] else 0L
+        hal <- sum(cnt[intersect(names(cnt), c("F", "Cl", "Br", "I"))],
+                   na.rm = TRUE)
+        if (n > 4) s <- s * (0.88 ^ (n - 4))
+        if (p > 0) s <- s * (0.75 ^ min(as.integer(p), 4L))
+        if (s_n > 2) s <- s * (0.85 ^ (s_n - 2))
+        if (hal > 0) s <- s * (0.70 ^ min(as.integer(hal), 6L))
+        s
+}
+
+#' Flag fragment peaks explainable as reasonable sub-formulae
 #'
 #' Uses the same ion-m/z conversion as \code{\link{HRMF}}: query =
 #' fragment m/z - (adduct delta + electron mass) at the radical-ion
-#' convention.
+#' convention. A mass match alone is not enough: the sub-formula must
+#' have DBE in \code{[-0.5, parent_DBE + 1]}, a non-absurd H/C ratio,
+#' and (when the parent contains carbon and \eqn{|m| > 30}) at least
+#' one carbon. Full Seven Golden Rules are not required at fragment
+#' charge, because odd-electron product ions often fail the nitrogen /
+#' Senior checks even when real.
 #'
 #' @param mz numeric vector of fragment m/z.
 #' @param parent_formula character, candidate parent formula.
 #' @param delta numeric, adduct mass delta (ion m/z = neutral + delta).
 #' @param charge integer, fragment charge sign (1 or -1).
 #' @param mass_accuracy numeric, matching window in ppm.
-#' @return logical vector, TRUE where a sub-formula was found.
+#' @param min_mzabs numeric, minimum absolute mass tolerance in Da (default 0.002).
+#' @return logical vector, TRUE where a sane sub-formula was found.
 #' @noRd
-.explain_peaks <- function(mz, parent_formula, delta, charge, mass_accuracy) {
+.explain_peaks <- function(mz, parent_formula, delta, charge, mass_accuracy,
+                           min_mzabs = 0.002) {
         atoms <- .parse_formula(parent_formula)
         element_str <- paste(atoms$element, collapse = "")
         min_str <- paste0(paste0(atoms$element, "0"), collapse = "")
         max_str <- paste0(paste0(atoms$element, atoms$count), collapse = "")
+        parent_has_C <- "C" %in% atoms$element
+        parent_dbe <- tryCatch(
+                .getMolecule(parent_formula, z = 0, maxisotopes = 0)$DBE,
+                error = function(e) Inf
+        )
+        if (length(parent_dbe) == 0 || is.na(parent_dbe)) parent_dbe <- Inf
+
         me <- if (charge > 0) .ELECTRON_MASS else -.ELECTRON_MASS
         offset <- delta + me
         qmz <- mz - offset
 
-        vapply(qmz, function(m) {
+        check_cand <- function(q_mass, tol_da) {
+                if (!is.finite(q_mass) || q_mass <= 0) return(FALSE)
                 mf <- tryCatch(
                         .decomposeMass(
-                                m,
-                                mzabs = mass_accuracy / 1e6 * max(abs(m), 1),
+                                q_mass,
+                                ppm = 0,
+                                mzabs = tol_da,
                                 z = charge,
                                 elements = element_str,
                                 minElements = min_str,
-                                maxElements = max_str
+                                maxElements = max_str,
+                                maxisotopes = 0,
+                                golden_rules = FALSE,
+                                limit = 5
                         ),
                         error = function(e) NULL
                 )
-                !is.null(mf) && length(mf$formula) > 0
+                if (is.null(mf) || length(mf$formula) == 0) return(FALSE)
+
+                for (i in seq_along(mf$formula)) {
+                        dbe <- mf$DBE[i]
+                        if (is.na(dbe) || dbe < -0.5 || dbe > parent_dbe + 3) {
+                                next
+                        }
+                        fa <- .parse_formula(mf$formula[i])
+                        if (parent_has_C && abs(q_mass) > 30 &&
+                            !("C" %in% fa$element)) {
+                                next
+                        }
+                        cc <- fa$count[match("C", fa$element)]
+                        hh <- fa$count[match("H", fa$element)]
+                        if (is.na(hh)) hh <- 0
+                        if (!is.na(cc) && cc > 0) {
+                                hc <- hh / cc
+                                if (hc > 6 || hc < 0) next
+                        }
+                        return(TRUE)
+                }
+                FALSE
+        }
+
+        vapply(seq_along(mz), function(idx) {
+                mz_obs <- mz[idx]
+                tol_da <- max(mass_accuracy / 1e6 * max(abs(mz_obs), 1),
+                              min_mzabs)
+                if (check_cand(qmz[idx], tol_da)) return(TRUE)
+                # Fallback for radical product ions / zero-H fragments / adduct loss
+                check_cand(mz_obs, tol_da)
         }, logical(1))
 }
 
@@ -120,10 +200,15 @@
 #'
 #' For each MS2 spectrum, the precursor neutral mass is derived from
 #' \code{PEPMASS}, \code{CHARGE} and the supplied \code{adduct}, candidate
-#' parent formulae are enumerated with the native HORIZON engine, and fragment peaks that
-#' can be explained as sub-formulae of the best candidate (the one explaining
-#' the most peaks) are kept. Spectra without \code{PEPMASS} or without any
-#' candidate formula are written back unchanged.
+#' parent formulae are enumerated with the native HORIZON engine, and fragment
+#' peaks that can be explained as chemically reasonable sub-formulae of the
+#' best candidate are kept. Candidates are ranked by
+#' \eqn{f_{\mathrm{sane}} \times p_{\mathrm{chem}}}, where
+#' \eqn{f_{\mathrm{sane}}} is the fraction of peaks with a sane sub-formula
+#' (DBE / H/C / carbon checks; see \code{.explain_peaks}) and
+#' \eqn{p_{\mathrm{chem}}} down-weights halogen- and heteroatom-heavy parents
+#' that otherwise win by combinatorial coverage. Spectra without
+#' \code{PEPMASS} or without any candidate formula are written back unchanged.
 #'
 #' @param file character. Path to an MGF file.
 #' @param out_file character. Output MGF path. Default NULL writes
@@ -133,7 +218,8 @@
 #' @param charge integer. Precursor charge state used when the \code{CHARGE}
 #'   header is missing. Default NULL uses 1 (from the adduct sign).
 #' @param mass_accuracy numeric. Mass accuracy in ppm for both precursor
-#'   decomposition and fragment matching. Default 5.
+#'   decomposition and fragment matching. Default 10 (Orbitrap-class
+#'   fragments); use ~20 for Q-TOF / timsTOF.
 #' @param elements character. Elements allowed in precursor formula
 #'   enumeration, e.g. "CHNOPS". Default "CHNOPS".
 #' @param max_candidates integer. Maximum number of precursor formula
@@ -142,6 +228,9 @@
 #'   intensity before annotation. Default 0 (keep all).
 #' @param min_peaks integer. Drop spectra left with fewer than this many
 #'   peaks after cleaning. Default 2.
+#' @param min_mzabs numeric. Minimum absolute mass tolerance floor in Da
+#'   for fragment matching (default 0.002 Da, preventing overly narrow ppm
+#'   windows at low m/z).
 #'
 #' @return Invisibly, a data.frame with one row per spectrum: title, pepmass,
 #'   charge, chosen formula, peak counts before/after, kept fraction and
@@ -160,9 +249,10 @@
 #' }
 #' @export
 cleanMGF <- function(file, out_file = NULL, adduct = "[M+H]+",
-                     charge = NULL, mass_accuracy = 5,
+                     charge = NULL, mass_accuracy = 10,
                      elements = "CHNOPS", max_candidates = 3,
-                     intensity_cutoff = 0, min_peaks = 2) {
+                     intensity_cutoff = 0, min_peaks = 2,
+                     min_mzabs = 0.002) {
 
         if (length(adduct) != 1) {
                 stop("'adduct' must be a single adduct name; use HRMF() to ",
@@ -210,15 +300,19 @@ cleanMGF <- function(file, out_file = NULL, adduct = "[M+H]+",
                         peaks <- peaks[peaks$intensity >= intensity_cutoff, , drop = FALSE]
                 }
 
-                # Neutral precursor mass: [M + n*adduct]^n+ -> M = m/z*n - n*delta
-                neutral <- prec * z - mode$delta * z
+                # Neutral precursor mass. Adduct delta is signed per charge
+                # ("ion m/z = neutral + delta"), so M = |z|*m/z - |z|*delta;
+                # using z directly breaks negative modes (z = -1).
+                neutral <- prec * abs(z) - mode$delta * abs(z)
 
                 cand <- tryCatch(
                         .decomposeMass(
                                 neutral,
+                                ppm = 0,
                                 mzabs = mass_accuracy / 1e6 * neutral,
                                 z = 0,
-                                elements = elements
+                                elements = elements,
+                                maxisotopes = 0
                         ),
                         error = function(e) NULL
                 )
@@ -242,14 +336,16 @@ cleanMGF <- function(file, out_file = NULL, adduct = "[M+H]+",
 
                 best_mask <- rep(FALSE, nrow(peaks))
                 best_formula <- NA_character_
-                best_frac <- -1
+                best_score <- -1
                 for (ci in seq_len(min(max_candidates, length(cand_formulas)))) {
                         mask <- .explain_peaks(peaks$mz, cand_formulas[ci],
                                                mode$delta, mode$charge,
-                                               mass_accuracy)
+                                               mass_accuracy,
+                                               min_mzabs = min_mzabs)
                         frac <- if (length(mask)) mean(mask) else 0
-                        if (frac > best_frac) {
-                                best_frac <- frac
+                        score <- frac * .formula_chem_prior(cand_formulas[ci])
+                        if (score > best_score) {
+                                best_score <- score
                                 best_mask <- mask
                                 best_formula <- cand_formulas[ci]
                         }

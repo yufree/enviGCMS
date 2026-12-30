@@ -1,3 +1,18 @@
+# enviGCMS 0.9.2
+
+## New features and improvements
+
+- **Track 1 MS1 stoichiometric curation (`cleanmzrt()` and `summary.mzrt()`)**: Added four-layer MS1 peak-table curation combining real-time stoichiometric feasibility gating (including `min_mz_tol` low-mass floor and doubly charged neutral-mass rescue), co-eluting `z = 1, 2` isotopologue clustering, core and *de novo* adduct discovery, decoy-calibrated DAG-EM in-source fragmentation inference (`eisa = TRUE`), and library-free run-level exogenous-series tagging (`flag_background = TRUE`, `remove_background = FALSE` by default).
+- **Fast boolean feasibility gate (`check_formula_exist()` and `rcpp_check_formula_exist()`)**: Added microsecond early-termination formula-existence checking with unified coordinate-covalent adduct and odd-electron radical ion (`radical = TRUE`) support across `checkGoldenRules()`, `rcpp_check_golden_rules()`, and `check_formula_exist()`.
+- **Interactive Shiny inspector (`runHorizon()`)**: Added local interactive MS1/MS2 HORIZON curation app under `inst/shinyapps/horizon/`.
+- **Single-source C++17 core (`inst/include/horizon_core.hpp`)**: Factored the core solver into a standalone header-only C++17 engine mirrored from the dedicated multi-language `yufree/horizon` repository (CLI, C ABI, Python SDK, web sandbox, and manuscript reproducibility).
+
+## Bug fixes and stability
+
+- **True zero-prior ablation (`chem_prior = FALSE`)**: Updated `getformula()` so `chem_prior = FALSE` bypasses all C++ and R heteroatom penalties in favor of pure exact-mass Gaussian plus isotopic similarity scoring (default `chem_prior = TRUE` unchanged).
+- **C++/Rcpp exception safety**: Hardened all exported Rcpp wrappers with a pure-C `Rf_error()` boundary to prevent cross-runtime exception-unwinding crashes on unknown elements under macOS GCC/libc++ builds.
+- **Documentation and CRAN hygiene**: Synced roxygen/Rd parameters (`radical`, `min_mz_tol`, `chem_prior`), qualified `stats::setNames()`, and fixed the Senior (1951) citation (`Am. J. Math. 73, 663-689`).
+
 # enviGCMS 0.9.1
 
 ## New features and improvements

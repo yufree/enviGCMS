@@ -26,8 +26,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // rcpp_check_golden_rules
-List rcpp_check_golden_rules(std::string formula, int z, double min_hc, double max_hc, double max_dbe);
-RcppExport SEXP _enviGCMS_rcpp_check_golden_rules(SEXP formulaSEXP, SEXP zSEXP, SEXP min_hcSEXP, SEXP max_hcSEXP, SEXP max_dbeSEXP) {
+List rcpp_check_golden_rules(std::string formula, int z, double min_hc, double max_hc, double max_dbe, bool radical);
+RcppExport SEXP _enviGCMS_rcpp_check_golden_rules(SEXP formulaSEXP, SEXP zSEXP, SEXP min_hcSEXP, SEXP max_hcSEXP, SEXP max_dbeSEXP, SEXP radicalSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -36,7 +36,8 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< double >::type min_hc(min_hcSEXP);
     Rcpp::traits::input_parameter< double >::type max_hc(max_hcSEXP);
     Rcpp::traits::input_parameter< double >::type max_dbe(max_dbeSEXP);
-    rcpp_result_gen = Rcpp::wrap(rcpp_check_golden_rules(formula, z, min_hc, max_hc, max_dbe));
+    Rcpp::traits::input_parameter< bool >::type radical(radicalSEXP);
+    rcpp_result_gen = Rcpp::wrap(rcpp_check_golden_rules(formula, z, min_hc, max_hc, max_dbe, radical));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -57,8 +58,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // rcpp_decompose_mass
-List rcpp_decompose_mass(double mass, double ppm, double mzabs, SEXP elements, std::string minElements, std::string maxElements, int z, int maxisotopes, bool golden_rules, double resolution, double fwhm);
-RcppExport SEXP _enviGCMS_rcpp_decompose_mass(SEXP massSEXP, SEXP ppmSEXP, SEXP mzabsSEXP, SEXP elementsSEXP, SEXP minElementsSEXP, SEXP maxElementsSEXP, SEXP zSEXP, SEXP maxisotopesSEXP, SEXP golden_rulesSEXP, SEXP resolutionSEXP, SEXP fwhmSEXP) {
+List rcpp_decompose_mass(double mass, double ppm, double mzabs, SEXP elements, std::string minElements, std::string maxElements, int z, int maxisotopes, bool golden_rules, double resolution, double fwhm, int limit);
+RcppExport SEXP _enviGCMS_rcpp_decompose_mass(SEXP massSEXP, SEXP ppmSEXP, SEXP mzabsSEXP, SEXP elementsSEXP, SEXP minElementsSEXP, SEXP maxElementsSEXP, SEXP zSEXP, SEXP maxisotopesSEXP, SEXP golden_rulesSEXP, SEXP resolutionSEXP, SEXP fwhmSEXP, SEXP limitSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -73,13 +74,14 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< bool >::type golden_rules(golden_rulesSEXP);
     Rcpp::traits::input_parameter< double >::type resolution(resolutionSEXP);
     Rcpp::traits::input_parameter< double >::type fwhm(fwhmSEXP);
-    rcpp_result_gen = Rcpp::wrap(rcpp_decompose_mass(mass, ppm, mzabs, elements, minElements, maxElements, z, maxisotopes, golden_rules, resolution, fwhm));
+    Rcpp::traits::input_parameter< int >::type limit(limitSEXP);
+    rcpp_result_gen = Rcpp::wrap(rcpp_decompose_mass(mass, ppm, mzabs, elements, minElements, maxElements, z, maxisotopes, golden_rules, resolution, fwhm, limit));
     return rcpp_result_gen;
 END_RCPP
 }
 // rcpp_decompose_masses
-List rcpp_decompose_masses(NumericVector masses, double ppm, double mzabs, SEXP elements, std::string minElements, std::string maxElements, int z, int maxisotopes, bool golden_rules, double resolution, double fwhm, int nthreads);
-RcppExport SEXP _enviGCMS_rcpp_decompose_masses(SEXP massesSEXP, SEXP ppmSEXP, SEXP mzabsSEXP, SEXP elementsSEXP, SEXP minElementsSEXP, SEXP maxElementsSEXP, SEXP zSEXP, SEXP maxisotopesSEXP, SEXP golden_rulesSEXP, SEXP resolutionSEXP, SEXP fwhmSEXP, SEXP nthreadsSEXP) {
+List rcpp_decompose_masses(NumericVector masses, double ppm, double mzabs, SEXP elements, std::string minElements, std::string maxElements, int z, int maxisotopes, bool golden_rules, double resolution, double fwhm, int nthreads, int limit);
+RcppExport SEXP _enviGCMS_rcpp_decompose_masses(SEXP massesSEXP, SEXP ppmSEXP, SEXP mzabsSEXP, SEXP elementsSEXP, SEXP minElementsSEXP, SEXP maxElementsSEXP, SEXP zSEXP, SEXP maxisotopesSEXP, SEXP golden_rulesSEXP, SEXP resolutionSEXP, SEXP fwhmSEXP, SEXP nthreadsSEXP, SEXP limitSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -95,17 +97,38 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< double >::type resolution(resolutionSEXP);
     Rcpp::traits::input_parameter< double >::type fwhm(fwhmSEXP);
     Rcpp::traits::input_parameter< int >::type nthreads(nthreadsSEXP);
-    rcpp_result_gen = Rcpp::wrap(rcpp_decompose_masses(masses, ppm, mzabs, elements, minElements, maxElements, z, maxisotopes, golden_rules, resolution, fwhm, nthreads));
+    Rcpp::traits::input_parameter< int >::type limit(limitSEXP);
+    rcpp_result_gen = Rcpp::wrap(rcpp_decompose_masses(masses, ppm, mzabs, elements, minElements, maxElements, z, maxisotopes, golden_rules, resolution, fwhm, nthreads, limit));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rcpp_check_formula_exist
+LogicalVector rcpp_check_formula_exist(NumericVector masses, double ppm, double mzabs, SEXP elements, std::string minElements, std::string maxElements, int z, bool golden_rules, int nthreads);
+RcppExport SEXP _enviGCMS_rcpp_check_formula_exist(SEXP massesSEXP, SEXP ppmSEXP, SEXP mzabsSEXP, SEXP elementsSEXP, SEXP minElementsSEXP, SEXP maxElementsSEXP, SEXP zSEXP, SEXP golden_rulesSEXP, SEXP nthreadsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< NumericVector >::type masses(massesSEXP);
+    Rcpp::traits::input_parameter< double >::type ppm(ppmSEXP);
+    Rcpp::traits::input_parameter< double >::type mzabs(mzabsSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type elements(elementsSEXP);
+    Rcpp::traits::input_parameter< std::string >::type minElements(minElementsSEXP);
+    Rcpp::traits::input_parameter< std::string >::type maxElements(maxElementsSEXP);
+    Rcpp::traits::input_parameter< int >::type z(zSEXP);
+    Rcpp::traits::input_parameter< bool >::type golden_rules(golden_rulesSEXP);
+    Rcpp::traits::input_parameter< int >::type nthreads(nthreadsSEXP);
+    rcpp_result_gen = Rcpp::wrap(rcpp_check_formula_exist(masses, ppm, mzabs, elements, minElements, maxElements, z, golden_rules, nthreads));
     return rcpp_result_gen;
 END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
     {"_enviGCMS_rcpp_get_molecule", (DL_FUNC) &_enviGCMS_rcpp_get_molecule, 5},
-    {"_enviGCMS_rcpp_check_golden_rules", (DL_FUNC) &_enviGCMS_rcpp_check_golden_rules, 5},
+    {"_enviGCMS_rcpp_check_golden_rules", (DL_FUNC) &_enviGCMS_rcpp_check_golden_rules, 6},
     {"_enviGCMS_rcpp_score_isotopes", (DL_FUNC) &_enviGCMS_rcpp_score_isotopes, 6},
-    {"_enviGCMS_rcpp_decompose_mass", (DL_FUNC) &_enviGCMS_rcpp_decompose_mass, 11},
-    {"_enviGCMS_rcpp_decompose_masses", (DL_FUNC) &_enviGCMS_rcpp_decompose_masses, 12},
+    {"_enviGCMS_rcpp_decompose_mass", (DL_FUNC) &_enviGCMS_rcpp_decompose_mass, 12},
+    {"_enviGCMS_rcpp_decompose_masses", (DL_FUNC) &_enviGCMS_rcpp_decompose_masses, 13},
+    {"_enviGCMS_rcpp_check_formula_exist", (DL_FUNC) &_enviGCMS_rcpp_check_formula_exist, 9},
     {NULL, NULL, 0}
 };
 

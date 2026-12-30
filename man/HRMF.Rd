@@ -29,8 +29,8 @@ Default 1 (radical cation in EI). Ignored when \code{adduct} is supplied.}
 vector of custom mass deltas in Da with names ending in "+" or "-"
 (e.g. \code{c("[M+MeOH]+" = 33.033491)}). Default NULL keeps the legacy
 radical-ion/neutral behaviour governed by \code{charge}. Built-in adducts:
-"[M+H]+", "[M+Na]+", "[M+NH4]+", "[M+K]+", "[M+H-H2O]+", "[M-H]-",
-"[M+Cl]-", "[M+HCOO]-", "[M+CH3COO]-".}
+"[M]+", "[M]-", "[M-CH3]+", "[M+H]+", "[M+Na]+", "[M+NH4]+", "[M+K]+",
+"[M+H-H2O]+", "[M-H]-", "[M+Cl]-", "[M+HCOO]-", "[M+CH3COO]-".}
 
 \item{mass_accuracy}{numeric. Mass accuracy in ppm. Default 5.}
 
