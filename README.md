@@ -31,5 +31,3 @@ Check this [vignette](http://yufree.github.io/enviGCMS/articles/PooledQC.html) f
 
 Detailed usage of functions in Environmental analysis could be found in this [paper](https://doi.org/10.1016/j.talanta.2016.11.046) and the vignettes in this package.
 
-Related: the standalone multi-language HORIZON C++17 core, CLI, C ABI, Python SDK, browser sandbox ([https://yufree.github.io/horizon/](https://yufree.github.io/horizon/)), and manuscript reproducibility materials live in the dedicated [yufree/horizon](https://github.com/yufree/horizon) repository.
-
